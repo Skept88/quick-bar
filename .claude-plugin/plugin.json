@@ -1,0 +1,17 @@
+{
+  "name": "quickbar",
+  "displayName": "Quick Bar",
+  "version": "1.0.0",
+  "description": "A small row of icons above your prompt that keeps your favourite skills and prompts one click away.",
+  "author": {
+    "name": "Quick Bar contributors"
+  },
+  "license": "MIT",
+  "keywords": [
+    "toolbar",
+    "prompts",
+    "skills",
+    "productivity"
+  ],
+  "types": "./types/index.d.ts"
+}

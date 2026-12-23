@@ -1,0 +1,17 @@
+{
+  "name": "quick-bar",
+  "owner": {
+    "name": "Quick Bar contributors"
+  },
+  "metadata": {
+    "description": "A small row of icons above your prompt that keeps your favourite skills and prompts one click away."
+  },
+  "plugins": [
+    {
+      "name": "quickbar",
+      "source": "./",
+      "description": "A small row of icons above your prompt that keeps your favourite skills and prompts one click away.",
+      "category": "productivity"
+    }
+  ]
+}
