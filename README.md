@@ -39,8 +39,9 @@ In the desktop app: click **+** next to the prompt box, then **Plugins**, **Add 
 ## Safety and privacy
 
 - Quick Bar collects and sends nothing. Your bar is saved on your own computer.
-- A **+** button is a skill you do not have. It shows the source and installs only if you press **Install**. Those skills are other authors' code from GitHub, at their latest version, and can run code on your computer.
-- Claude can edit the bar for you through a tool that cannot install anything.
+- A **+** button is a skill you do not have. It shows the source and installs only if you press **Install**. Those are other authors' code and can run code on your computer. The confirmation shows the exact command. Skills installed with `npx` are fixed to one commit; plugins install their latest version.
+- Claude can only propose changes to your bar. Nothing is saved until you press **Apply**, and buttons it creates fill the text box without sending. It cannot install anything.
+- Installers run from your home folder, not from your project.
 
 ## Needs
 

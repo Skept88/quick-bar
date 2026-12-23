@@ -1,4 +1,5 @@
-export type Item = { id: string; kind: 'command' | 'prompt'; label: string; cat: string; text?: string }
+export type Item = { id: string; kind: 'command' | 'prompt'; label: string; cat: string; text?: string; fromChat?: true }
+export type Ask = { action?: string; mode?: string; category?: string; label?: string; text?: string; name?: string }
 export type Config = { mode: 'fill' | 'run'; cats: string[]; items: Item[]; seed?: number; hidden?: string[] }
 export type Step = 'mode' | 'source' | 'recommended' | 'edit' | 'switches'
 
@@ -17,6 +18,7 @@ declare module 'claude-code' {
       off: string[]
       welcomed: boolean
       news: string[]
+      proposed: Ask[]
       group: string | null
     }
   }

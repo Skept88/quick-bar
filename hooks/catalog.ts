@@ -100,9 +100,12 @@ export const PACKS: Pack[] = [
 // Where a skill button comes from, and exactly what accepting it runs.
 export type Source = { repo: string; steps: string[][] }
 
-const skills = (repo: string, ...names: string[]): Source => ({
+// The installer and each skill repository are fixed to a version that was looked at.
+export const SKILLS_CLI = 'skills@1.12.2'
+
+const skills = (repo: string, commit: string, ...names: string[]): Source => ({
   repo,
-  steps: [['npx', '-y', 'skills@latest', 'add', repo, ...names.flatMap(n => ['--skill', n]), '-g', '-a', 'claude-code', '--copy', '-y']],
+  steps: [['npx', '-y', SKILLS_CLI, 'add', `${repo}#${commit}`, ...names.flatMap(n => ['--skill', n]), '-g', '-a', 'claude-code', '--copy', '-y']],
 })
 
 const plugin = (id: string): Source => {
@@ -118,10 +121,10 @@ const plugin = (id: string): Source => {
 }
 
 export const SOURCES: Record<string, Source> = {
-  impeccable: skills('pbakaus/impeccable', 'impeccable'),
-  'web-design-guidelines': skills('vercel-labs/agent-skills', 'web-design-guidelines'),
-  'grill-me': skills('mattpocock/skills', 'grill-me', 'grilling'),
-  'prompt-master': skills('nidhinjs/prompt-master', 'prompt-master'),
+  impeccable: skills('pbakaus/impeccable', 'bf2be0d5187b1779a2596b2237682f244050baff', 'impeccable'),
+  'web-design-guidelines': skills('vercel-labs/agent-skills', '18e8440f8e9eebe072fe1617bf19af957e942a97', 'web-design-guidelines'),
+  'grill-me': skills('mattpocock/skills', '688f28b1fffc493a91d0d92f4a41ec1a8a853194', 'grill-me', 'grilling'),
+  'prompt-master': skills('nidhinjs/prompt-master', 'b9f82f6173b93bc6a2663c131262aa49150ca045', 'prompt-master'),
   'emil:animate': plugin('emil@emilkowalski'),
   'frontend-design:frontend-design': plugin('frontend-design@claude-plugins-official'),
   'ponytail:ponytail-review': plugin('ponytail@ponytail'),

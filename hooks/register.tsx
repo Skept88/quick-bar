@@ -1,16 +1,16 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Config, Item, Step } from '../types'
-import { fresh, guess, PACKS, SEED, SOURCES, STARTERS, withStarters } from './catalog'
+import type { Ask, Config, Item, Step } from '../types'
+import { fresh, guess, PACKS, SEED, SKILLS_CLI, SOURCES, STARTERS, withStarters } from './catalog'
 import { groupOf, withoutSkills } from './switches'
-import { apply, GUIDE, TOOL } from './chat'
+import { apply, applyAll, describe, GUIDE, TOOL } from './chat'
 import { drawing, ICONS } from './icons'
 import { layout, MORE } from './layout'
 import { own } from './news'
-import type { Ask } from './chat'
 
 const PANE = 'quickbar'
+const proposed = atom({ plugin: 'quickbar', key: 'proposed' } as const, [])
 const news = atom({ plugin: 'quickbar', key: 'news' } as const, [])
 const welcomed = atom({ plugin: 'quickbar', key: 'welcomed' } as const, false)
 // Held in session state, so each chat has its own switches and a new one starts with everything on.
@@ -45,7 +45,7 @@ async function use($: EngineInterface, item: Item, mode: Config['mode']) {
   const blank = text.indexOf('___')
   if (blank >= 0) {
     await $.prompt.fill({ text: text.replace('___', ''), cursor: blank })
-  } else if (mode === 'fill') {
+  } else if (mode === 'fill' || item.fromChat) {
     await $.prompt.fill({ text })
   } else if (item.kind === 'command') {
     await $.command.run({ command: item.id })
@@ -112,13 +112,17 @@ const toggle = (c: Config, name: string): Config => {
   return { ...c, hidden: hidden.includes(name) ? hidden.filter(x => x !== name) : [...hidden, name] }
 }
 
-// npx is a .cmd file on Windows, which only starts through cmd. Every argument here is a fixed constant.
+// Installers start in the home folder, never the project, so a project cannot plant a fake npx or claude.
+// npx is a .cmd file on Windows, which only starts through cmd. Every argument is a fixed constant.
 async function run($: EngineInterface, argv: string[]) {
-  try {
-    return await $.process.run(argv, { timeoutMs: 180000 })
-  } catch {
-    return await $.process.run(['cmd', '/c', ...argv], { timeoutMs: 180000 })
-  }
+  const isWindows = (await $.env.get('OS')) === 'Windows_NT'
+  const home = isWindows ? await $.env.get('USERPROFILE') : await $.env.get('HOME')
+  if (!home) throw new Error('No home folder to install from.')
+  return $.process.run(isWindows && argv[0] === 'npx' ? ['cmd', '/c', ...argv] : argv, {
+    cwd: home,
+    env: { NoDefaultCurrentDirectoryInExePath: '1', npm_config_registry: 'https://registry.npmjs.org/' },
+    timeoutMs: 180000,
+  })
 }
 
 // Runs only from the Install button of the confirmation, never on the first click.
@@ -133,7 +137,7 @@ async function accept($: EngineInterface, id: string) {
     // The last step that installs decides; adding or enabling what is already there may fail harmlessly.
     for (const argv of source.steps) {
       const ran = await run($, argv)
-      if (argv.includes('install') || argv.includes('skills@latest')) ok = ran.exitCode === 0
+      if (argv.includes('install') || argv.includes(SKILLS_CLI)) ok = ran.exitCode === 0
     }
   } catch {
     ok = false
@@ -193,14 +197,15 @@ export const register: Register = on => {
     const ask = e as unknown as Ask
     const now = (await read($, config)) ?? fresh('fill')
     const installed = (await $.command.list()).map(x => x.name)
+    const waiting = await read($, proposed)
     if (ask.action === 'get') {
-      const items = now.items.map(({ label, cat, kind }) => ({ label, category: cat, kind }))
-      return { result: JSON.stringify({ mode: now.mode, categories: now.cats, buttons: items, installed }) }
+      const items = now.items.map(({ label, cat, kind, id, text }) => ({ label, category: cat, kind, id, text }))
+      return { result: JSON.stringify({ mode: now.mode, categories: now.cats, buttons: items, installed, waitingForApply: waiting }) }
     }
-    const next = apply(now, ask, installed)
+    const next = apply(applyAll(now, waiting, installed), ask, installed)
     if (typeof next === 'string') return { result: next }
-    await save($, () => next)
-    return { result: 'Done. The bar is updated.' }
+    await update($, proposed, was => [...was, ask])
+    return { result: 'Not applied yet. It is waiting for the person to press Apply on the bar.' }
   })
 
   on('command.run', { command: 'quickbar' }, async ($, e) => {
@@ -249,9 +254,26 @@ export const register: Register = on => {
     }
     const isNew = !saved && !(await read($, welcomed))
     const added = await read($, news)
+    const waiting = await read($, proposed)
     const first = added[0]
     return (
       <Box flexDirection="column">
+        {waiting.length > 0 && (
+          <Box flexDirection="column">
+            <Text bold>Claude wants to change your Quick Bar:</Text>
+            {waiting.map(ask => (
+              <Text>• {describe(ask)}</Text>
+            ))}
+            <Box gap="sm">
+              <Button key="apply" label="Apply" variant="primary" onPress={async () => {
+                const installed = (await $.command.list()).map(x => x.name)
+                await save($, was => applyAll(was, waiting, installed))
+                await update($, proposed, () => [])
+              }} />
+              <Button key="discard" label="Discard" onPress={() => update($, proposed, () => [])} />
+            </Box>
+          </Box>
+        )}
         {first !== undefined && (
           <Box gap="sm" flexWrap="wrap" justifyContent="center">
             <Text>
@@ -295,7 +317,7 @@ export const register: Register = on => {
         )}
         {asked !== null && SOURCES[asked] && (
           <Box gap="sm" flexWrap="wrap">
-            <Text>Install {asked} from github.com/{SOURCES[asked].repo}? It is third-party code that runs on your computer.</Text>
+            <Text>Install {asked} from github.com/{SOURCES[asked].repo}? It is third-party code that runs on your computer. This runs: {SOURCES[asked].steps.map(s => s.join(' ')).join(' ; ')}</Text>
             <Button key="yes" label="Install" onPress={() => accept($, asked)} />
             <Button key="no" label="Cancel" onPress={() => update($, pending, () => null)} />
           </Box>
@@ -474,7 +496,7 @@ export const register: Register = on => {
             ))}
             {asked !== null && SOURCES[asked] && (
               <Box flexDirection="column">
-                <Text>Install {asked} from github.com/{SOURCES[asked].repo}? It is third-party code that runs on your computer.</Text>
+                <Text>Install {asked} from github.com/{SOURCES[asked].repo}? It is third-party code that runs on your computer. This runs: {SOURCES[asked].steps.map(s => s.join(' ')).join(' ; ')}</Text>
                 <Box gap="sm">
                   <Button key="yes" label="Install" onPress={() => accept($, asked)} />
                   <Button key="no" label="Cancel" onPress={() => update($, pending, () => null)} />

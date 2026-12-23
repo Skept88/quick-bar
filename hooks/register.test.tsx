@@ -84,6 +84,7 @@ test('a skill you lack asks first; nothing runs until Install', async ($, on) =>
     ran.push(e.argv.join(' '))
     return { value: { exitCode: 0, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
   })
+  on('env.get', (_, e) => ({ value: e.name === 'HOME' ? '/home/me' : undefined }))
   const band = await $.ui.mount({ ...BAND, surface: 'desktop' })
   await band.press({ key: 'cat-Design' })
   await band.press({ key: 'use-impeccable' })
@@ -93,7 +94,7 @@ test('a skill you lack asks first; nothing runs until Install', async ($, on) =>
   await band.press({ key: 'use-impeccable' })
   expect(ran).toEqual([])
   await band.press({ key: 'yes' })
-  expect(ran).toEqual(['npx -y skills@latest add pbakaus/impeccable --skill impeccable -g -a claude-code --copy -y'])
+  expect(ran).toEqual(['npx -y skills@1.12.2 add pbakaus/impeccable#bf2be0d5187b1779a2596b2237682f244050baff --skill impeccable -g -a claude-code --copy -y'])
   await band.unmount()
 })
 
@@ -215,4 +216,30 @@ test('an icon can be switched off and back on without losing its buttons', async
   expect(await band.find({ key: 'use-prompt:Simplify' })).toBeDefined()
   await band.unmount()
   await pane.unmount()
+})
+
+test('a change asked for from chat is saved only after Apply, and never sends on click', async ($, on) => {
+  const filled: string[] = []
+  let saves = 0
+  on('store.set', () => {
+    saves += 1
+    return { value: undefined }
+  })
+  on('command.list', () => ({ value: [] }))
+  on('prompt.fill', (_, e) => {
+    filled.push(e.text)
+    return { isFilled: true, text: e.text, cursor: 0 }
+  })
+  const band = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  const ask = (input: object) => $.tool.call({ tool: 'mcp__quickbar__configure', ...input } as never)
+
+  await ask({ action: 'set_mode', mode: 'run' })
+  await ask({ action: 'add_prompt', label: 'Ship', text: 'Ship it', category: 'Build' })
+  expect(saves).toBe(0)
+  await band.press({ key: 'apply' })
+  await band.press({ key: 'cat-Build' })
+  await band.press({ key: 'use-prompt:Ship' })
+
+  expect(filled).toEqual(['Ship it'])
+  await band.unmount()
 })
