@@ -7,12 +7,12 @@ A small row of icons above your Claude Code prompt that keeps your favourite ski
 In a terminal session of Claude Code, type:
 
 ```
-/plugin install quickbar --marketplace OWNER/quick-bar
+/plugin install quickbar --marketplace Skept88/quick-bar
 ```
 
 Answer `y` to add the marketplace, then pick a scope.
 
-In the desktop app: click **+** next to the prompt box, then **Plugins**, **Add marketplace**, enter `OWNER/quick-bar`, then **Add plugin**.
+In the desktop app: click **+** next to the prompt box, then **Plugins**, **Add marketplace**, enter `Skept88/quick-bar`, then **Add plugin**.
 
 ## What you get
 
