@@ -35,6 +35,7 @@ In the desktop app: click **+** next to the prompt box, then **Plugins**, **Add 
 - **Make it yours.** Add, rename, reorder or delete categories and buttons. Save your own prompts; `___` leaves your cursor at the blank.
 - **Fill or send.** A click can put the text in your box, or send it straight away.
 - **Notices new things.** When you add a skill or prompt, it asks whether to put it on the bar.
+- **Focus Journal.** If you have [Focus Journal](https://tommy.eden.so/focus-journal) connected, a target icon appears with its four starters. To find out, Quick Bar looks for it among your skills and tools and, if Eden is connected, reads the names of your Custom AIs once a session. Nothing is kept or sent.
 - **Per-chat switches.** Switched-off skills are not used by Claude in that chat. Typing `/name` still works, and always-on add-ons and connectors are not affected.
 - Hover an icon to see its name. Icons follow your light or dark theme.
 

@@ -243,3 +243,23 @@ test('a change asked for from chat is saved only after Apply, and never sends on
   expect(filled).toEqual(['Ship it'])
   await band.unmount()
 })
+
+for (const [owns, names] of [[true, ['Focus Journal']], [false, ['Something else']]] as const) {
+  test(`the Focus Journal stack ${owns ? 'shows' : 'stays hidden'} for what Eden lists`, async ($, on) => {
+    on('command.list', () => ({ value: [] }))
+    on('store.get', () => ({ value: undefined }))
+    on('store.set', () => ({ value: undefined }))
+    on('tool.list', () => ({ value: [{ name: 'mcp__abc__eden_list_custom_ai', description: '', mcp: true }] }))
+    on('mcp.call', () => ({ value: { content: [{ type: 'text', text: JSON.stringify({ customAIs: names.map(name => ({ name })) }) }], isError: false } }))
+    on('turn.complete', (_, e) => ({ text: e.answer }))
+    const band = await $.ui.mount({ ...BAND, surface: 'desktop' })
+    expect(await band.find({ key: 'cat-Focus Journal' })).toBeUndefined()
+    await $.turn.complete({ answer: 'ok', durationMs: 1, isAborted: false } as never)
+
+    if (owns) {
+      await band.press({ key: 'cat-Focus Journal' })
+      expect(await band.find({ key: 'use-journal:Check-in' })).toBeDefined()
+    } else expect(await band.find({ key: 'cat-Focus Journal' })).toBeUndefined()
+    await band.unmount()
+  })
+}

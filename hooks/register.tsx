@@ -8,8 +8,10 @@ import { apply, applyAll, describe, GUIDE, TOOL } from './chat'
 import { drawing, ICONS } from './icons'
 import { layout, MORE } from './layout'
 import { own } from './news'
+import { findJournal, JOURNAL, JOURNAL_ITEMS } from './journal'
 
 const PANE = 'quickbar'
+const journal = atom({ plugin: 'quickbar', key: 'journal' } as const, null)
 const proposed = atom({ plugin: 'quickbar', key: 'proposed' } as const, [])
 const news = atom({ plugin: 'quickbar', key: 'news' } as const, [])
 const welcomed = atom({ plugin: 'quickbar', key: 'welcomed' } as const, false)
@@ -113,6 +115,12 @@ const toggle = (c: Config, name: string): Config => {
 }
 
 // Installers start in the home folder, never the project, so a project cannot plant a fake npx or claude.
+async function lookForJournal($: EngineInterface) {
+  if ((await read($, journal)) !== null) return
+  const found = await findJournal($)
+  if (found !== undefined) await update($, journal, () => found)
+}
+
 // npx is a .cmd file on Windows, which only starts through cmd. Every argument is a fixed constant.
 async function run($: EngineInterface, argv: string[]) {
   const isWindows = (await $.env.get('OS')) === 'Windows_NT'
@@ -183,6 +191,7 @@ export const register: Register = on => {
     if (current !== stored) await $.store.set('config', current)
     await update($, config, () => current ?? null)
     await lookForNew($)
+    void lookForJournal($)
     return next(e)
   })
 
@@ -190,6 +199,7 @@ export const register: Register = on => {
   on('turn.complete', async ($, e, next) => {
     const done = await next(e)
     await lookForNew($)
+    await lookForJournal($)
     return done
   })
 
@@ -234,14 +244,17 @@ export const register: Register = on => {
     // Until someone changes it, the bar is the ready-made one.
     const saved = await read($, config)
     const c = saved ?? fresh('fill')
+    const extra = (await read($, journal)) ? [JOURNAL] : []
+    const cats = [...c.cats, ...extra]
+    const items = extra.length ? [...c.items, ...JOURNAL_ITEMS] : c.items
     const current = await read($, open)
     const installed = new Set(current === null ? [] : (await $.command.list()).map(x => x.name))
-    const tray = c.items.filter(i => i.cat === current && (i.kind === 'prompt' || installed.has(i.id) || i.id in SOURCES))
+    const tray = items.filter(i => i.cat === current && (i.kind === 'prompt' || installed.has(i.id) || i.id in SOURCES))
     const asked = await read($, pending)
     const offCount = (await read($, off)).length
     const Svg = e.surface === 'desktop' ? $.ui.resolve(e).Svg : null
     const off_ = c.hidden ?? []
-    const { narrow, shown, hidden, size } = layout(e.props.bodyColumns, c.cats.filter(x => !off_.includes(x)))
+    const { narrow, shown, hidden, size } = layout(e.props.bodyColumns, cats.filter(x => !off_.includes(x)))
     const icon = (key: string, name: string, onPress: () => Promise<unknown>, isOpen = false) => {
       const art = ICONS[name]
       if (!art) return <Button key={key} label={narrow ? name.slice(0, 2) : name} plain onPress={onPress} />
@@ -323,7 +336,7 @@ export const register: Register = on => {
           </Box>
         )}
         {/* Names sit on their own line above, so the icons never move under the pointer. */}
-        {[...c.cats, 'Skills in this chat', saved ? 'Edit' : 'Customise'].map(name => (
+        {[...cats, 'Skills in this chat', saved ? 'Edit' : 'Customise'].map(name => (
           <Box key={`tip-${name}`} display="none" justifyContent="center" hover={{ scope: `qb-${name}`, display: 'flex' }}>
             <Text dimColor>{name}</Text>
           </Box>
@@ -468,7 +481,7 @@ export const register: Register = on => {
         <Box flexDirection="column">
           <Text bold>Icons on your bar (click to switch on or off)</Text>
           <Box gap="sm" flexWrap="wrap">
-            {[...c.cats, 'Skills'].map(name => (
+            {[...c.cats, ...((await read($, journal)) ? [JOURNAL] : []), 'Skills'].map(name => (
               <Button key={`show-${name}`} label={`${(c.hidden ?? []).includes(name) ? '☐' : '☑'} ${name}`} onPress={() => save($, was => toggle(was, name))} />
             ))}
           </Box>

@@ -19,6 +19,7 @@ declare module 'claude-code' {
       welcomed: boolean
       news: string[]
       proposed: Ask[]
+      journal: boolean | null
       group: string | null
     }
   }

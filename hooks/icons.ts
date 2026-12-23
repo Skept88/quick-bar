@@ -8,6 +8,7 @@ export const ICONS: Record<string, { glyph: string; lines: string }> = {
   Plan: { glyph: '☰', lines: '<path d="M3 6l2 2 3-3M3 17l2 2 3-3M12 6h9M12 12h9M12 18h9"/>' },
   Write: { glyph: '✎', lines: '<path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1zM14 7l3 3"/>' },
   Prompts: { glyph: '❝', lines: '<path d="M4 5h16v11H9l-5 4z"/>' },
+  'Focus Journal': { glyph: '◎', lines: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>' },
   Skills: { glyph: '⏻', lines: '<path d="M12 3v9M7 6a8 8 0 1 0 10 0"/>' },
   Edit: { glyph: '⚙', lines: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>' },
 }
