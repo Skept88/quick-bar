@@ -2,7 +2,9 @@
 
 A small row of icons above your Claude Code prompt that keeps your favourite skills and prompts one click away. Less typing, and no more forgetting what you have installed.
 
-## Install
+Built by [Skept88](https://github.com/Skept88).
+
+
 
 In a terminal session of Claude Code, type:
 
